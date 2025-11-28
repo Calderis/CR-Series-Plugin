@@ -1,0 +1,47 @@
+{
+  "name": "CR-Series-Plugin",
+  "version": "1.0.0",
+  "corayeMinVersion": "1.24.0",
+  "description": "Integration of CR Series Spectrophotometers",
+  "main": "./index.js",
+  "repository": "https://github.com/Calderis/CR-Series-Plugin",
+  "author": "Coraye",
+  "image": {
+    "icon": "assets/icon.jpg"
+  },
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "bindings": "^1.2.1",
+    "nan": "^2.15.0",
+    "upath": "^1.2.0"
+  },
+  "devDependencies": {
+    "chai": "^4.2.0",
+    "cross-env": "^6.0.0",
+    "mocha": "^6.2.0",
+    "ncp": "^2.0.0",
+    "node-gyp": "^6.1.0",
+    "nyc": "^14.1.1",
+    "zip-folder": "^1.0.0"
+  },
+  "gypfile": true,
+  "scripts": {
+    "start": "node index",
+    "electron-compil": "node-gyp rebuild --target=14.2.3 --arch=x64 --dist-url=https://atom.io/download/electron",
+    "install-prod": "yarn install --modules-folder ./prod_modules --production",
+    "---------- REBUILD ----------": "",
+    "rebuild": "yarn install-prod",
+    "rebuild:prod": "yarn install-prod && yarn electron-compil",
+    "---------- COMPILATION ----------": "",
+    "compile": "yarn rebuild && node config/compilation",
+    "compile:prod": "yarn rebuild:prod && node config/compilation",
+    "---------- TESTS ----------": "",
+    "test": "cross-env NODE_ENV=test nyc --reporter=text mocha tests/index.js"
+  },
+  "includes": [
+    "lib",
+    "assets"
+  ],
+  "customFiles": []
+}
