@@ -1,0 +1,2075 @@
+Communication protocol
+
+一．A data type definition
+ UINT8： 1 Unsigned integer data bytes
+ UINT16： 2 Unsigned integer data bytes
+ UINT32:   4 Unsigned integer data bytes
+FLOAT32:  4 Byte floating-point data
+ STR:      ASCII：ASCII Code string,Described as follows
+         
+格式format
+Len（UINT8）
+Content
+Example：“12345”
+0X5
+0X31 0X32 0X33 0X34 0X35
+        
+Instruction：The big-endian in transmission,once low address high byte,the high byte is passed first,For example, a string of “12345”,the first transfer is 1,the description of BIT,each of the 8 bit data described with high front and low in the way,followed by B7~B0
+          Example： int I = 0x12345；                
+                 Big-endian in transmission：First high, then low  0x00 0x01 0x23 0x45
+
+
+
+二． General format
+1．Command request format
+
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+Instruction：
+Start flag: Identify the start command message，UINT16，Fixed as：0X55 0XAA.
+Cmd type：Type identification command，UINT8，Type definitions see below.
+Len: Mark the total length of Data + Check sum.units are bytes UINT32.
+Data: data content，If it is determined by the CMD type format.See "detailed message"
+Check sum: Mark len, data byte by byte checksum sum( Overflow at disregard）。UINT16 type.
+      e.g：len Data：  0x5 0x1 0x2 0x3 0x4 0x5
+                 Checksum:  0x5+0x1+0x2+0x3+0x4+0x5 = 0x14
+
+
+2. Command request response format
+
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+Ack： UINT8，0x0: passed ,others indicate failure ；
+Data：If there is a description of the reasons for the failure. serve as STR.
+
+The remaining fields same as above. 
+
+
+ Message type definition
+According to the function division：
+ State query function
+Instrument status command(0xA1)
+
+Parameter setting function
+The measurement parameter setting command(0xA2) Color table, color difference formula and tolerance set command( 0xA4)Color difference level setting(The follow-up to consider downloading to instrument)
+
+Measure function
+Command correction（0xA5）
+Measurement command（0xA6）
+Analysis by color measurement 
+By analysis of color difference accumulation 
+Colorimetric analysis (No need to download to the instrument
+
+Function of data：
+
+Sample data upload computer commands（0XA7)
+Sample data transmission request command （0XA8）
+By standard sample data upload computer aborting command (0xa9)
+Data transmission command (0XAA)
+The sample data delete command (0XABb)
+       
+
+   
+Message details
+Instrument status inquiry function
+The process of protocol description：
+            PC                                    MT
+                 ---------------req------------------------->
+                 <------------req ack----------------------
+
+Instrument status query command （0XA1）
+查询请求Inquiry request
+
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XA1
+0X2
+NO DATA
+Check sum
+
+应答格式Response forma：
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0xA1
+0/Other
+Data+sum
+
+
+field description： 
+ACK： 0：succeed，otherwise fail
+    The data format is as follows：
+
+Instrument model numberOptical structure HYPERLINK "C:/Program%20Files%20(x86)/Youdao/Dict/8.5.1.0/resultui/html/index.html" \l "/javascript:;" hardware  HYPERLINK "C:/Program%20Files%20(x86)/Youdao/Dict/8.5.1.0/resultui/html/index.html" \l "/javascript:;" versionSoftware  versioninternal white board serial No.external white board serial No.The number for stores Number of stored standard samples 
+
+Number of stored testing samples 
+
+Sign for white calibration Sign for black calibration Product series number Remark ToleranceInstruction : Product model: STR type
+Optical structure: STR type
+Hardware version number: STR type (modifiable)
+Software version number: STR type (modifiable)
+Internal whiteboard serial number: STR type (modifiable)
+External whiteboard serial number: STR type (modifiable)
+Amount of data stored: UINT16
+Number of stored standard samples: UINT16
+Number of samples in stock: UINT16
+White board calibration mark: UINT8
+Blackboard calibration mark: UINT8
+Product serial number: STR type (modifiable)
+Note: STR type (default product model) (can be modified)
+Struct Tolerance {struct Tolerance {
+Float dE;/ / Δ E tolerance
+Float + dL;// the tolerance of L value (upper limit)
+Float + dA;// the tolerance of a value (upper limit)
+Float + dB.// the tolerance of b value (upper limit)
+Float - dL;// the tolerance of L value (lower limit)
+Float - dA;// the tolerance of a value (lower limit)
+Float - dB;// the tolerance of b value (lower limit)
+
+
+
+Parameter setting function
+The process of protocol description：
+General setup process :
+            PC                                    MT
+                 ---------------req------------------------->
+                 <------------req ack----------------------
+
+ The measurement parameter setting command(0xA2)：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+
+0X55 0XAA
+0XA2
+See format definition
+
+Check sum
+
+
+Data format definition：
+Main light source selection
+Reference light source 1
+The reference light source 2
+measuring aperture
+ light ways 
+ standard observer
+UV illumination
+
+Instructions：
+Main light source selection：UINT8 type. （D65，D50, A,C,F2，F6，F7，F8，F10，F11，F12）,The corresponding value respectively.（0,1,2，。。。）；
+Reference light source 1: the same as above
+The reference light source 2: the same as above
+
+Measuring aperture : UINT8，（8mm,4mm，Extended aperture）The corresponding value respectively （0,1，2）；
+With light ways : UINT8，（SCI,SCE SCI&SCE）   the corresponding value respectively（0,1,2）
+ standard observer:UINT8，（2,10  visual angle） the corresponding value respectively（0,1）；
+ UV illumination : UNIT8 ( Included ,not included )  the corresponding value respectively（0,1）；
+
+
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0xA2
+0/Other
+Data+sum
+NO DATA
+
+ field description： 
+ACK： 0：succeed, otherwise fail 
+
+
+   
+The measurement parameters of the read command（0XAE）
+Read command request：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XAE
+0X2
+NO DATA
+Check sum
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional ）
+Check sum
+0x55 0xAA
+0XAE
+0/Other
+Data+sum
+
+
+Instruction：
+ACK： 0：succeed，otherwise fail 
+          The data format as follows：
+Main light source selection
+Reference light source 1
+The reference light source 2
+measuring aperture
+With light ways 
+ standard observer
+UV illumination
+      
+
+Color system, color difference formula and tolerance setting command (0xA3) 
+0x55, 0xAA, 0xA3, 0x00, 0x00, 0x00, (0x04+N), Color system(1), color difference formula (1), tolerance value(N),check sum(2)；
+Command request：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XA3
+Data+checksum
+
+Check sum
+
+Field description:         The data format is as follows:
+         
+color specification systemcolor difference formula△L+△L-△A+△A-△B+△B-△E
+color specification system： UINT8,  make（0、1、2、3）corresponding（CIE L*a*b*、L*C*h°、XYZ、Yxy）
+color difference formula：UINT8，（0、1、2）corresponding（△E*、△E1994、△E2000）
+△L+，△L-，△A+，△A-，△B+， △B- △Ea all is FLOAT32.
+
+Color system, color difference formula and tolerance read command （0xA4）
+Read command request：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XA4
+0X2
+NO DATA
+Check sum
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0Xa4
+0/Other
+Data+sum
+
+
+
+    Instruction：
+ACK： 0：succeed，otherwise failure
+          The data format is as follows：
+         
+color specification systemcolor difference formula△L+△L-△A+△A-△B+△B-△E
+color specification system： UINT8, make（0、1、2、3）corresponding（CIE L*a*b*、L*C*h°、XYZ、Yxy）
+color difference formula：UINT8，make（0、1、2）（△E*、△E1994、△E2000）
+△L+，△L-，△A+，△A-，△B+， △B- △E all is FLOAT32.
+
+     
+Measure function
+The process of protocol description：
+            PC                                    MT
+                 ---------------req------------------------->
+                 <------------req ack----------------------
+
+Command correction（0xA5）
+
+Alignment requirement：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XA5
+0X2
+
+Check sum
+
+
+Instruction：
+     Data：UINT8，Represents the type of correction：0x00：zero correction；0x01：White correction。
+
+Respond：
+  
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0x55 0xAA
+0XA5
+0/Other
+Data+sum
+
+
+
+Field description
+ACK： 0：succeed,otherwise failure
+     
+
+
+
+
+ Measurement command（0XA6）
+Measurement request：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XA6
+0X2
+Measure method
+Check sum
+
+Field description:    
+ Measurement method: uint8 type
+Bit: 0-1 0: SCI, 1: the SCE, 2: SCI&SCE)
+2-3bit: 0: no UV, 1: yes UV;
+
+
+Respond：
+  
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0x55 0xAA
+0XA6
+0/Other
+Data+sum
+
+
+
+Field description: ACK： 0： succeed，otherwise failure
+     
+			  
+// standard sample structure
+Struct Standard Sample {
+Uint16_t flags;/ / 0-1: SCI/SCE, 2-3: UV sign, 4-7: Aperture, 10: tolerance,
+// 8-9: 0 means SCI and SCE reflectivity data,
+1 represents reflectivity data entered by the user, 2 represents Lab data, and 3 represents XYZ data
+// (where Lab, XYZ are used for the standard samples imported by the user)
+// 11-15: reserved bits
+Float SCI_reflectance [];// data measured under SCI
+Float SCE_reflectance [];// data measured under SCE
+Function of data
+The process of protocol description：
+
+PC                                                                    MT
+        --------------------0XA7 send sample parameters (start number, quantity, etc.)---------------->
+        <----------------------------------------------0XA7 Ack --------------------------------------------------
+        --------------------------------------0XA8 Start data transfer request--------------------------------------->
+        <------------------------------------0XAA transfer data-----------------------------------------------------
+        ----------------------------------------0XAA Ack-------------------------------------------------------------> 
+
+instruction：If the 0xa7 indicate display parameter is invalid, terminates the process followed, prompting the user to correct the range of parameters. 
+
+The sample data upload request command computer（0XA7）
+    request：
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XA7
+Data+checksum
+
+Check sum
+
+Field description:
+Data：
+According to the type of sample determined, if the type for standard sample or sample, the format is as follows:
+        
+sample type
+Sample No. 
+The initial sample No.
+sample number
+
+What type of deposit need to redefine the data structure does not realize. 。
+sample type： UINT8，0x0: standard sample ；0x1：test sample ；0x2：duplicate sample；
+        The initial sample No.：UINT16
+        sample number：UINT16.
+        Sample No：UINT16,Only data on the sample type makes sense, otherwise it is invalid data, but you need to fill in a data
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0XA7
+0/Other
+Data+sum
+
+
+
+      Field description:
+ ACK： 0：succeed，otherwise failure 
+ Data：
+If ACK succeed no necessary to fill.，if ACK fail，The format is as follows:
+sample type
+Sample No.
+Theinitial sample No.
+sample number
+
+sample type： UINT8，0x0: standard sample；0x1：sample；0x2：duplicate sample；
+        The initial sample No.：Said instrument currently available starting sample No.，UINT16
+        sample number :the total number of samples currently available instruments，UINT16.
+Sample No.：UINT16 Only data on the sample type makes sense, otherwise it is invalid data, but you need to fill in a data
+
+
+
+Sample data transmission request command（0XA8）
+ request：
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XA8
+0x2
+无
+Check sum
+
+Sample data transmission abort command（0XA9）
+ request：
+
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XA9
+0x2
+无
+Check sum
+Data transfer command（0xAA）
+  request：
+
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XAA
+Data+checksum
+following
+Check sum
+
+
+    Field description:
+      The data format is as follows：
+	
+SEQ
+endFlag
+Content
+      SEQ：The data message serial number。Described by UNIT16。
+      EndFlag: UINT8
+0X00: indicates incomplete data.
+0X01: indicates the last message.
+Content: the valid data to be uploaded.Its structure is as follows:
+Struct
+{
+Uint16_t flags;// 0-1: SCI/SCE, 2-3: UV mark, 4-7: Aperture no. 10: tolerance mark
+// 8-9: 0 means SCI and SCE reflectivity data,
+//1 represents the reflectivity data entered by the user, 2 represents the Lab data, and 3 represents XYZ data
+// (where Lab, XYZ are used for the standard samples imported by the user) // 11-15: reserved bits
+DATE_T date;
+TIME_T time;
+Uint16 index;// serial number of standard sample or sample data
+Char name [9];// the name of the sample or sample data
+Uint16 stdIndex;The relationship between the standard sample and the sample, the standard sample record item is 0xffff,
+// sample record this is the standard sample number recorded for this sample
+The union SampleData sci.// data measured under SCI
+The union SampleData sce.// data measured under SCE
+struct Tolerance tolerance;// this is only available for standard sample records, but not for test samples
+} COLOR_RECORD_T;
+struct
+{
+Uint8 mday;      
+Uint8 mon;       
+Uint16 year;      
+} DATE_T;
+struct
+{
+Uint8 SEC;       
+Uint8 min;       
+Uint8 hour;      
+} TIME_T;
+The union SampleData {
+Float reflectance [];// reflectivity data (if only 400-700nm is considered, the size can be set as 31, or 43 if 360-780nm is taken into account)
+Struct {
+Uint8_t observer;// observer Angle
+Uint8_t illuminant./ / light
+Float values [3];/ / Lab or XYZ
+} the CLR;// data imported by users
+};
+/ / tolerance
+Struct how {
+Float dE;/ / Δ E tolerance
+Float + dL;// the tolerance of L value (upper limit)
+Float + dA;// the tolerance of a value (upper limit)
+Float + dB.// the tolerance of b value (upper limit)
+Float - dL;// the tolerance of L value (lower limit)
+Float - dA;// the tolerance of a value (lower limit)
+Float - dB;// the tolerance of b value (lower limit)
+
+
+respond：
+
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0X55 0XAA
+0XAA
+见下文描述
+Data+checksum
+下文描述
+Check sum
+
+Field description:
+      Data：The data packets received in the SEQ, described by UINT16
+
+5. Sample data deletion (0x AB)
+Delete request:
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XAB
+Data+checksum
+下文描述
+Check sum
+
+Field description:
+Data:
+Sample data type standard sample number
+Sample data type: UINT8.
+0x00: standard sample data.
+0x01: sample data.
+Sample number: UINT16. This field is only meaningful for sample data deletion.When the standard sample type, can be any value.
+        
+0XFFFF: deletes all sample data.
+N: (0x00 <=N < 0XFFFF), it means to delete all sample data under no.
+
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0X55 0XAA
+0XAB
+见下文描述
+Data+checksum
+下文描述
+Check sum
+Field description:
+Data:
+Sample data type
+Standard sample No 
+
+Same as above.Value from the corresponding delete request.
+
+
+
+6.电脑标样数据写入仪器（0x AD）Computer sample data read in instrument（0x AD）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XAD
+Data+checksum
+下文描述
+Check sum
+
+ Data format definition:
+Struct
+{
+Uint8 index 0
+Uint16_t flags;// 0-1: SCI/SCE, 2-3: UV mark, 4-7: caliber no. 10: tolerance mark
+// 8-9: 0 means sci and sce are reflectivity data,
+//1 represents the reflectivity data entered by the user, 2 represents the Lab data, and 3 represents XYZ data
+// (where Lab, XYZ are used for the standard samples imported by the user) // 11-15: reserved bits
+Char name [9];// sample name
+The union SampleData sci.// data measured under SCI
+Struct how how;// this is only available for standard sample records, but not for test samples
+} COLOR_RECORD_T;
+Struct
+{
+Uint8 index 1
+Uint16_t flags;// 0-1: SCI/SCE, 2-3: UV mark, 4-7: caliber no. 10: tolerance mark
+// 8-9: 0 means sci and sce are reflectivity data,
+//1 represents the reflectivity data entered by the user, 2 represents the Lab data, and 3 represents XYZ data
+// (where Lab, XYZ are used for the standard samples imported by the user) // 11-15: reserved bits
+The union SampleData sce.// data measured under SCE
+} COLOR_RECORD_T;
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0xAD
+下文描述
+Data+sum
+NO DATA
+
+Field description:
+ACK： 0：succeed，otherwise failure 
+
+
+7 .白板反射率数据写入仪器（0x AF）Whiteboard reflectance data read in instrument（0x AF）
+
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XAF
+Data+checksum
+下文描述
+Check sum
+
+
+ Data format definition: internal whiteboard serial number + external whiteboard serial number + whiteboard reflectivity Data
+Internal whiteboard number: STR type
+External whiteboard number: STR type
+White board reflectivity data: FLOAT32 refData[62];
+Note: the first 31 real data are SCI whiteboard reflectance data. The whiteboard reflectance data is 400-700nm (one data for every 10mn), and the array subscripts 0, 1,,, and 30 correspond to the reflectance of wavebands of 400, 410, and 700nm Spectral reflectance
+
+The last 31 real data are the reflectance data of SCE whiteboard. The reflectance data of whiteboard is 400-700nm (one data for every 10mn), and the array subscripts 31, 32,,, and 61 correspond to the reflectance of wavebands of 400, 410, and 700nm Spectral reflectance
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0xAF
+
+Data+sum
+NO DATA
+
+field description： 
+ACK： 0：succeed，otherwise failure 
+
+8.白板反射率数据读出命令（0x B3）White board reflectivity data read command (0x B3)
+Read request 读出请求：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XB3
+0X2
+NO DATA
+Check sum
+
+Respond：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XB3
+0/Other
+Data+sum
+下文描述
+
+
+Field description:
+ACK: 0: success, non-0 failure.
+Where, Data format definition: internal whiteboard serial number + external whiteboard serial number + whiteboard reflectivity Data
+Internal whiteboard number: STR type
+External whiteboard number: STR type
+White board reflectivity data: FLOAT32 refData[62];
+Note: the first 31 real data are SCI whiteboard reflectance data. The whiteboard reflectance data is 400-700nm (one data for every 10mn), and the array subscripts 0, 1,,, and 30 correspond to the reflectance of wavebands of 400, 410, and 700nm reflectivity
+The last 31 real data are the reflectance data of SCE whiteboard. The reflectance data of whiteboard is 400-700nm (one data for every 10mn), and the array subscripts 31, 32,,, and 61 correspond to the reflectance of wavebands of 400, 410, and 700nm reflectivity
+
+
+9.Sensor wavelength formula coefficient written into the instrument (0x B4)
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XB4
+Data+checksum
+下文描述
+Check sum
+
+Data format definition:
+Description:
+FLOAT32 coefficient [12].// the first 6 main inductor coefficients,
+The last 6 are auxiliary inductor coefficients
+
+Response format:         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0xB4
+
+Data+sum
+NO DATA
+
+field description： 
+ACK： 0：succeed，otherwise failure 
+
+
+
+Sensor wavelength formula coefficient read command （0x B5）
+Read request：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XB5
+0X2
+NO DATA
+Check sum
+
+Response：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XB5
+0/Other
+Data+sum
+下文描述
+
+
+Field description:
+ACK: 0: success, non-0 failure.
+Where, Data format definition:
+Description:
+FLOAT32 coefficient [12].// the first 6 main inductor coefficients,
+The last 6 are auxiliary inductor coefficients
+
+
+/////////////////////////////////////////////////////////////////////////////
+11.Spectrometer collection integral time written into the instrument (0x B6)
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XB6
+Data+checksum
+下文描述
+Check sum
+
+Data format definition:
+Declare：UINT16 	time;	// integral time
+
+Response format       
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xB6
+下文描述
+Data+sum
+NO DATA
+
+Field description 
+ACK： 0：succeed，Non-zero failure
+12. Spectrometer acquisition integral time readout（0x B7）
+Read the request读出请求：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XB7
+0X2
+NO DATA
+Check sum
+
+应答格式response format
+         
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0x55 0xAA
+0XB7
+0/Other
+Data+sum
+下文描述
+
+
+字段描述field description： 
+ACK： 0：succeed，Non-0  failure 
+
+Where，Data format definition :
+UINT16 	time;	// integral time
+
+
+The average of spectrometer collection times written into the instrument （0x B8）
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XB8
+Data+checksum
+下文描述
+Check sum
+
+Data format definition：
+UINT8 count;	// average times 
+
+Response format
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（Optional）
+Check sum
+0x55 0xAA
+0xB8
+下文描述
+Data+sum
+NO DATA
+
+ACK： 0：succeed，Non-0  failure 
+The spectrometer collects the average number of readouts（0x B9）   
+读出请求：
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XB9
+0X2
+NO DATA
+Check sum
+
+Response format
+        
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0x55 0xAA
+0XB9
+0/Other
+Data+sum
+下文描述
+
+
+ACK： 0：succeed，Non-0  failure 
+
+Data format definition :
+UINT8 	count;	//  average times
+
+光谱仪采集前拉高次数写入仪器Before the spectrometer acquisition, Raising of times to write the instrument（0x BA）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XBA
+Data+checksum
+下文描述
+Check sum
+
+Data format definition
+UINT8 	count;	// Raising times
+
+Response format
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xBA
+下文描述
+Data+sum
+NO DATA
+
+ 
+ACK： 0：succeed，Non-0  failure 
+
+
+光谱仪采集拉高次数读出The spectrometer collects and Raising of times readout（0x BB）
+Read the request :
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XBB
+0X2
+NO DATA
+Check sum
+
+Response format
+        
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XBB
+0/Other
+Data+sum
+下文描述
+
+ 
+ACK： 0：succeed，Non-0  failure 
+
+Data format definition:
+UINT8 	count;	// Raising the number of times
+SCE/SCITime commands are written to the instrument（0x BC）
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XBC
+Data+checksum
+下文描述
+Check sum
+
+Data format definition：
+SCE/SCI（UINT8）+slew time（UINT16）：
+SCE/SCI：0x00：SCI ；0x01：SCE。
+slew time：UINT16 
+
+response format
+       
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xBC
+下文描述
+Data+sum
+NO DATA
+
+
+ ACK： 0：succeed，Non-0  failure 
+
+
+
+ Time and date setting commands（0x BD）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XBD
+Data+checksum
+下文描述
+Check sum
+
+Data form definition：
+time
+date
+time：  uint8[2]   hour+minute
+date：  uint8[3]  year+month+day
+All of these Numbers are in base 10
+ Response format:
+      
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XBD
+0/Other
+Data+sum
+type of error
+
+ 
+ACK： 0：succeed，Non-0  failure 
+Error type: 1: time out of range;
+2: date out of range;
+3: time and date are out of range
+
+The serial number, model number and version number are written into the instrument（0x BE）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XBE
+Data+checksum
+下文描述
+Check sum
+
+Definition of Data format: hardware version number + software version number + product serial number + remarks
+Hardware version number: STR type (modifiable)
+Software version number: STR type (modifiable)
+Product serial number: STR type (modifiable)
+Note: STR type (default product model) (can be modified)
+
+
+Response format
+
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xBE
+下文描述
+Data+sum
+NO DATA
+
+ACK： 0：succeed，Non-0  failure 
+
+Serial number model and version number read commands（0x BF）
+Read request：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XBF
+0X2
+NO DATA
+Check sum
+
+ response format
+        
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XBF
+0/Other
+Data+sum
+下文描述
+
+
+ACK： 0：succeed，Non-0  failure 
+
+Where, Data format definition: hardware version number + software version number + product serial number + remarks
+Hardware version number: STR type (modifiable)
+Software version number: STR type (modifiable)
+Product serial number: STR type (modifiable)
+Note: STR type (default product model) (can be modified)
+
+Upper computer outgoing connection and measurement mode command（0x A0）
+From the command：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XA0
+Data+sum
+下文描述
+Check sum
+
+Where, Data format definition: connection flag + measurement method
+Connection flag: uint8 type
+1: success, 0: failure
+Measurement method: uint8 type
+0-1BIT:  (0:SCI, 1:SCE, 2:SCI&SCE)  
+2-3BIT:  0:  no UV， 1：yes UV;
+
+
+, table color system , formula and tolerance Settings command
+Setting Commands（0xA3）
+
+Command Request
+
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XA3
+Data+checksum
+见下说明
+Check sum
+          DataFormat is as follows         
+ color systemcolor difference formula
+△L+△L-△A+△A-△B+△B-△ETable Color system： UINT8, value（0、1、2、3、4）corresponding（L*a*b*、L*C*h°、XYZ、Yxy、LUV）
+color difference formula
+：UINT8，（0、1、2、3、4、5、6）
+corresponding（△E*、△E1994、△E Hunter、
+△E cmc2:1、△E cmc1:1、△E cmc l:c、△E2000）
+tolerance： △L+，△L-，△A+，△A-，△B+， △B- △E均为FLOAT32.
+
+response format
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0Xa3
+0/Other
+Data+sum
+
+
+
+ Field description:
+ACK: 0: success, non-0 failure.
+The Data format is as follows:
+
+
+Table color system, color difference formula and tolerance read command（0xA4）
+Read command request：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XA4
+0X2
+NO DATA
+Check sum
+
+response format
+
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0Xa4
+0/Other
+Data+sum
+
+
+ACK: 0: success, non-0 failure.          Data as below :
+         
+Color systemcolor difference formula △L+△L-△A+△A-△B+△B-△EColor system ： UINT8, the values（0、1、2、3）corresponding（CIE L*a*b*、L*C*h°、XYZ、Yxy）
+color difference formula
+：UINT8，（0、1、2、3、4、5、6）
+corresponding（△E*、△E1994、△E Hunter、
+△E cmc2:1、△E cmc1:1、△E cmc l:c、△E2000）
+ tolerance：    △L+，△L-，△A+，△A-，△B+， △B- △E均为FLOAT32.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Original sample data to read commands（0x C0）
+Reade request 读出请求：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC0
+0X2
+NO DATA
+Check sum
+
+response format
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC0
+0/Other
+Data+sum
+下文描述
+
+
+ ACK: 0: success, non-0 failure.
+
+Data format definition:
+The main optical path light data + auxiliary optical path light data + main optical path light off data + auxiliary optical path light off data
+
+Sampling original data:
+The main optical path light data : UINT16   Data1[256];   // 256 sample original values
+Auxiliary optical path light data  : UINT16   Data2[256];  // 256 sample original values
+Main optical path light off data  : UINT16    Data3[256];  // 256 sample original values
+Auxiliary optical path light off data :UINT16  Data4[256];   // 256 sample original values
+
+
+
+The darkness value is written to the instrument暗度值写入仪器（0x C1）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC1
+Data+checksum
+下文描述
+Check sum
+Where, Data format definition: dark value 1+ dark value 2
+Darkness value 1: UINT16
+Darkness value 2: UINT16
+
+
+应答格式response format
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC1
+下文描述
+Data+sum
+NO DATA
+
+ 
+ACK: 0: success, non-0 failure.
+暗度值读出命令The darkness value reads the command（0x C2）
+读出请求Read request ：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC2
+0X2
+NO DATA
+Check sum
+
+应答格式response format：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC2
+0/Other
+Data+sum
+下文描述
+
+
+ACK：ACK: 0: success, non-0 failure.
+
+Where, Data format definition: dark value 1+ dark value 2
+Darkness value 1: UINT16
+Darkness value 2: UINT1
+坐标位置写入仪器Coordinates are written to the instrument（0x C3）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC1
+Data+checksum
+下文描述
+Check sum
+Data format definition：Type+X+Y
+Type : UINT8  0 ：8mm,  1 ：4mm
+X：UINT16 
+Y：UINT16
+
+应答格式response format
+        
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC3
+下文描述
+Data+sum
+NO DATA
+
+ 
+ACK： ACK: 0: success, non-0 failure.
+
+Coordinate position read command坐标位置读出命令（0x C4）
+读出请求 Read request ：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC4
+Data+sum
+Type
+Check sum
+
+Type : UINT8  0 ：8mm口径,  1 ：4mm口径
+
+Response ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC4
+0/Other
+Data+sum
+下文描述
+
+ACK: 0: success, non-0 failure.
+
+Data：Type+X+Y
+Type : UINT8  0 ：8mm,  1 ：4mm
+X：UINT16 
+Y：UINT16
+
+Modify bluetooth name修改蓝牙名称（0x C5）
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XC5
+Data+checksum
+蓝牙名称
+Check sum
+
+Bluetooth name：STRtype
+
+Responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC5
+下文描述
+Data+sum
+NO DATA
+
+ 
+ACK: 0: success, non-0 failure
+Read the bluetooth name（0x C6）
+Read request 读出请求：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC6
+0X2
+NO DATA
+Check sum
+
+Responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC6
+0/Other
+Data+sum
+蓝牙名称
+
+
+ACK: 0: success, non-0 failure。
+Bluetooth name: STR type
+Modify the bluetooth pairing code（0x C7）
+Start flag
+Cmd type
+Len
+Data
+Check sum
+0X55 0XAA
+0XC7
+Data+checksum
+蓝牙配对码
+Check sum
+
+Bluetooth pairing code: STR type
+ Responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC7
+下文描述
+Data+sum
+NO DATA
+
+ 
+ACK: 0: success, non-0 failure.
+Read the bluetooth pairing code（0x C8）
+读出请求 Read request ：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC8
+0X2
+NO DATA
+Check sum
+
+应答格式 Responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XC8
+0/Other
+Data+sum
+蓝牙配对码
+
+
+ACK: 0: success, non-0 failure.
+Bluetooth pairing code: STR type
+
+
+Read out the gyroscope读出陀螺仪ID（0x C9）
+读出请求Read request：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XC9
+0X2
+NO DATA
+Check sum
+
+应答格式 responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0x55 0xAA
+0XC9
+0/Other
+Data+sum
+陀螺仪ID
+
+
+ 
+ACK: 0: success, non-0 failure
+gyroscope ID：UINT8
+
+
+Read out the gyroscope data读出陀螺仪数据（0x CA）
+读出请求：Read request 
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XCA
+0X2
+NO DATA
+Check sum
+
+应答格式 responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data
+Check sum
+0x55 0xAA
+0XCA
+0/Other
+Data+sum
+陀螺仪数据
+
+
+ACK: 0: success, non-0 failure.
+Definition of gyroscope data format：X+Y+Z
+X：float 
+Y：float 
+Z:  float
+
+Reflectivity correction coefficient setting command（0XCB）
+Command Request
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XCB
+Data+checksum
+修正系数
+Check sum
+
+    Correction coefficient:
+uint8   sector;	// The interval number to which the reflectivity needs to be corrected  0： the first paragraph；1：second paragraph；2：the third paragraph
+float  down_range;	   //  the lower limit of the interval
+
+float  up_range;	   // Upper limit of interval
+float  coefficients[9];   // correction factor
+
+应答格式Responses ：        
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XCB
+0/Other
+Data+sum
+NO DATA
+
+ACK: 0: success, non-0 failure.    
+Reflectivity correction coefficient read command（0XCC）
+
+
+   读命令请求 Read request ：
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XCC
+Data+sum
+系数类型
+Check sum
+The coefficient of type：
+uint8  sector： 0：the first paragraph；1：the second paragraph；2：the third paragraph
+
+应答格式 responses ：
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XCC
+0/Other
+Data+sum
+correction factor
+
+ ACK: 0: success, non-0 failure.  
+
+correction factor： 
+uint8   sector;	//  reflectivity interval number to which the reflectivity needs to be corrected .
+ 0：the first paragraph；1：the second paragraph；2：the third paragraph
+float  down_range;	   //  Lower limit of section
+float  up_range;	   // Upper limit of section 
+float  coefficients[9];   // correction factor
+
+55 AA CC 00 00 00 03 00 00 03
+
+批量数据写入仪器 Batch data write instrument（0x CD）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XCD
+Data+checksum
+下文描述
+Check sum
+
+Data format definition:
+Uint8 flags;    // bit0-1: SCI/SCE, 0:SCI 1:SCE 2: SCI&SCE
+//bit2-3: 0:8mm 1:4mm, 2:over length(8mm)
+// bit4-5: data type 0: Lab data, 1: XYZ data
+//bit6-7: batch type 0: represents batch scale 1,1: batch scale 2......
+At present, the default flags of Chen qiang project are 0
+Uint16 position // this batch transfer serial number, the last pass 0XFFFF means the end
+Uint16 count // the maximum number of record bars to be transmitted is set at 20 for each transmission during debugging
+Float32 data [count] [3].// represents L, a and b data, respectively
+
+
+应答格式 Responses：
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xCD
+下文描述
+Data+sum
+NO DATA
+
+ACK: 0: success, non-0 failure.
+Batch data readout instrument批量数据读出仪器（0x CE）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XCE
+Data+checksum
+DATA 
+Check sum
+Batch type + read serial number: Batch type uint8 0: represents batch table 1,1: batch table 2...... Read the serial number uint16 0: the first read, followed by the numerical means read the serial number
+
+
+应答格式Responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xCE
+下文描述
+Data+sum
+DATA
+
+ACK: 0: success, non-0 failure.
+DATA format definition:
+Uint8 flags;// bit0-1: SCI/SCE, 0:SCI 1:SCE 2: SCI&SCE
+//bit2-3: 0:8mm 1:4mm, 2:over length(8mm)
+// bit4-5: data type 0: Lab data, 1: XYZ data
+//bit6-7: batch type 0: represents batch scale 1,1: batch scale 2......
+At present, the default flags of Chen qiang project are 0
+Uint16 position // batch number read out this time, if it is the last data, the value is 0XFFFF,
+Uint16 count // the maximum number of record bars to be transmitted is set at 20 for each transmission during debugging
+Float32 data [count] [3].// represents L, a and b data, respectively
+55 AA CE 00 00 00 05 00 00 00 00 05
+
+Custom data write instrument （0x CF）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XCF
+Data+checksum
+下文描述
+Check sum
+
+Data format definition:
+Uint8 flags;Write type 0: all refresh, 1: append write;
+Uint16 position // this batch transfer serial number, the last pass 0XFFFF means the end
+Uint16 count // the maximum number of record bars to be transmitted is set at 20 for each transmission during debugging
+Float32 data [count] [3].// represents L, a and b data, respectively
+
+
+Responses ：
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0xCF
+下文描述
+Data+sum
+NO DATA
+
+ACK: 0: success, non-0 failure.
+定制数据读出仪器Custom data readout instrument（0x D0）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XD0
+Data+checksum
+DATA 
+Check sum
+
+Batch type + read serial number
+Batch type uint8 0: represents batch table 1,1: batch table 2......
+Read the serial number uint16 0: the first read, followed by the numerical means read the serial number
+
+
+应答格式 Responses ：         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XD0
+下文描述
+Data+sum
+DATA
+
+Field description:
+ACK: 0: success, non-0 failure.
+Where, DATA format definition:
+Uint8 flags;// bit0-1: SCI/SCE, 0:SCI 1:SCE 2: SCI&SCE
+//bit2-3: 0:8mm 1:4mm, 2:over length(8mm)
+// bit4-5: data type 0: Lab data, 1: XYZ data
+//bit6-7: batch type 0: represents batch scale 1,1: batch scale 2......
+At present, the default flags of Chen qiang project are 0
+Uint16 position // batch number read out this time, if it is the last data, the value is 0XFFFF,
+Uint16 count // the maximum number of record bars to be transmitted is set at 20 for each transmission during debugging
+Float32 data [count] [3].// represents L, a and b data, respectively
+55 AA D0 00 00 00 05 00 00 00 00 05
+
+
+
+
+
+定制编码写入仪器Custom code write instrumentation（0x D1）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XD1
+Data+checksum
+下文描述
+Check sum
+
+Data：
+
+Uint8 flags // write type 0: all refresh, 1: append write;
+Uint16 position // this batch transfer serial number, the last pass 0XFFFF means the end
+Uint16 count // the maximum number of record bars to be transmitted is set at 20 for each transmission during debugging
+Uint32 Code[count] // data Code, each Code corresponds to each custom data
+
+
+        
+
+Response format:
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0XD1
+下文描述
+Data+sum
+NO DATA
+
+field description： 
+ACK： 0：succeed，Non-0 failure 
+
+Custom coded readout device（0x D2）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XD2
+Data+checksum
+DATA 
+Check sum
+
+where，Batch type + read serial number
+Batch type uint8  0: expression batch table 1,  1：expression batch table 2 ……
+Read the serial numberuint16  0: the fist read ......The following numerical in turn
+
+Response format
+：         
+Start flag
+Cmd type
+Ack
+Len
+Data（Optional）
+Check sum
+0x55 0xAA
+0XD2
+下文描述
+Data+sum
+DATA
+
+field description： 
+ACK： 0：succeed，：Non-0 failure
+
+Where，DATA format definition： 
+
+uint8 flags		// indicates batch type 0: batch table1，1：batch type2 ……
+//Current project default flags=0;Define flags for future     interfaces
+         Uint16 position  //this batch transfer serial number, the last pass 0XFFFF means the end
+ uint16 count    //Number of records transmitted ,the maximum number of record at 20 for each transmission during debugging
+
+         uint32 Code[count] 	   //data code ，each Code corresponds to each custom data 55 AA D2 00 00 00 05 00 00 00 00 05
+
+
+Custom data tolerance writes（0x D3）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XD3
+Data+checksum
+Data
+Check sum
+
+Dataformat definition：float		//The tolerance defaults to 0.5
+
+Response format:        
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0XD3
+下文描述
+Data+sum
+NO DATA
+
+Field description： 
+ACK： 0：succeed，Non-0 failure.
+
+Custom data tolerance readout（0x D4）
+Start flag
+Cmd type
+Len
+Data（可选）
+Check sum
+0X55 0XAA
+0XD4
+Data+checksum
+NO DATA
+Check sum
+
+Response format         
+Start flag
+Cmd type
+Ack
+Len
+Data（Optional）
+Check sum
+0x55 0xAA
+0XD4
+下文描述
+Data+sum
+Data
+
+field description： 
+ACK： 0：succeed，Non-0 failure.
+
+Data definition：float		//Tolerance
+
+
+
+The motor rotation time is written into the instrument（0x D5）
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XD5
+Data+checksum
+下文描述
+Check sum
+Data format definition：times
+times:  UINT16   unit :ms
+
+Response format:        
+Start flag
+Cmd type
+Ack
+Len
+Data（optional）
+Check sum
+0x55 0xAA
+0XD5
+下文描述
+Data+sum
+NO DATA
+
+ Field description:
+ACK： 0 succeed,Non-0 failure.
+
+Motor rotation time read command（0x D6）
+Read request:
+Start flag
+Cmd type
+Len
+Data（optional）
+Check sum
+0X55 0XAA
+0XD6
+Data+checksum
+NO DATA
+Check sum
+
+Response format
+         
+Start flag
+Cmd type
+Ack
+Len
+Data（可选）
+Check sum
+0x55 0xAA
+0XD6
+下文描述
+Data+sum
+Data
+
+Field description： 
+ACK： 0：succeed,Non-zero failure.
+Data format definition：UINT16		// unit ms
+
+
+
+
+
